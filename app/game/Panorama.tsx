@@ -18,12 +18,13 @@ const illustrations: Record<string, string> = {
   rabbit_bench: "rabbit-entry-v4",
   rabbit_black_staff: "rabbit-entry-v4",
   elephant_entry: "elephant_entry",
-  elephant_rail: "elephant_entry",
+  elephant_rail: "elephant_rail",
   drink_shop: "drink_shop",
   drink_offer: "drink_shop",
   guard_booth: "guard_booth",
   guard_copy: "guard_booth",
-  guard_phone: "guard_booth",
+  guard_phone: "guard_phone",
+  lion_camera: "lion_camera",
   lion_quiz: "lion_quiz",
   lion_roar: "lion_roar",
   office_door: "office_door",
@@ -111,7 +112,8 @@ export function Panorama({ id, title, epilogue = false }: { id: string; title: s
           <img key={art} className="scene-image" alt="" src={src} />
           <Icon name="expand" />
         </button>
-        {art === "guard_booth" && <GuardPhoto />}
+        {/* 切换到留声匣特写时仍在守卫亭，沿用同一次查看记录。 */}
+        {(id === "guard_booth" || id === "guard_copy" || id === "guard_phone") && <GuardPhoto />}
       </div>
       <dialog className="scene-viewer" ref={viewer} aria-label={title} onClick={() => viewer.current?.close()}>
         <img src={src} alt={title} />

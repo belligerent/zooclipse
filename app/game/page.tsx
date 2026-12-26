@@ -18,7 +18,6 @@ import {
 } from "@/lib/engine";
 import { resolveChoiceLabel, resolveClue } from "@/lib/rules";
 import {
-  ANCHOR_NOTE,
   RECOVER_NOTE,
   contentStage,
   sanityClass,
@@ -43,6 +42,7 @@ import { ACHIEVEMENTS } from "@/lib/achievements";
 import { ShiftNotices } from "./ShiftNotices";
 import { Crest, Icon } from "../Insignia";
 import { Panorama } from "./Panorama";
+import { WheelMark } from "./WheelMark";
 import { SanityDial } from "./SanityDial";
 import "./shift.css";
 import { Archive } from "../achievements/Archive";
@@ -182,10 +182,13 @@ function GameBody() {
     [state],
   );
 
-  const tamperedCountNow = useMemo(
-    () => resolvedClues.filter((c) => c.tamperedUnderMoon).length,
-    [resolvedClues],
-  );
+  const tamperedCountNow = resolvedClues.filter(c => c.tamperedUnderMoon).length;
+  const anchorResult = tamperedCountNow
+    ? `已还原 ${tamperedCountNow} 条守则`
+    : resolvedClues.some(c => c.kind === "rule") ? "守则已是原文" : "尚未收集守则";
+  const displayedClues = state.anchorActive && tamperedCountNow
+    ? [...resolvedClues].sort((a, b) => Number(b.revealedDiff) - Number(a.revealedDiff))
+    : resolvedClues;
 
   const saves = useMemo(() => {
     void savesTick;
@@ -232,7 +235,7 @@ function GameBody() {
   const handleToggleAnchor = () => {
     if (state.anchorActive) {
       setState(deactivateAnchor(state));
-      flash("你松开了地图虚线，月光再次落回纸面。");
+      if (!showClues) flash("你松开了地图虚线，月光再次落回纸面。");
       return;
     }
     const res = activateAnchor(state, CLUES);
@@ -241,10 +244,11 @@ function GameBody() {
       return;
     }
     setState(res.state);
-    if (res.detected > 0) {
-      flash(`${ANCHOR_NOTE}（识破 ${res.detected} 处被改写的规则！）`);
+    if (showClues || res.detected > 0) {
+      setToast(null);
+      setShowClues(true);
     } else {
-      flash(`${ANCHOR_NOTE}（当前没有规则被篡改）`);
+      flash(`${anchorResult}。本次消耗 1 次暗墨，剩余 ${res.state.anchorCharges} 次。`);
     }
   };
 
@@ -332,7 +336,8 @@ function GameBody() {
           <button
             className={`hud-btn anchor-btn ${state.anchorActive ? "active" : ""}`}
             onClick={handleToggleAnchor}
-            title="握住哑光地图虚线，短暂还原被月光改写的规则原文"
+            aria-pressed={state.anchorActive}
+            title={state.anchorActive ? "松开虚线，恢复当前月相下的字迹" : "消耗 1 次暗墨，核对守则原文。进入下一幕自动松开。"}
           >
             <Icon name="map" />{state.anchorActive ? "松开虚线" : `握住虚线 (${state.anchorCharges})`}
           </button>
@@ -352,7 +357,7 @@ function GameBody() {
         <div className="progress-fill" style={{ width: `${progress}%` }} />
       </div>
 
-      {toast ? <div className="toast">{toast}</div> : null}
+      {toast ? <div className="toast" role="status">{toast}</div> : null}
       {ready && <ShiftNotices state={state} open={showClues && !showArchive} drawer={clueDrawer} stage={stageNow} />}
 
       {ready && <Panorama id={node.id} title={node.title} />}
@@ -401,7 +406,7 @@ function GameBody() {
               <div className="node-head">
                 <h1>{node.title}</h1>
                 {state.anchorActive ? (
-                  <span className="anchor-pill">暗墨校准中 · 原文已还原</span>
+                  <span className="anchor-pill">已握住虚线 · {anchorResult}</span>
                 ) : stageNow !== "clear" ? (
                   <span className="moon-pill">
                     {stageNow === "warped" ? "月光微侵 · 注意字迹变化" : "满月高污染 · 谨慎辨别"}
@@ -464,6 +469,7 @@ function GameBody() {
                   <div className="lock-wheels" role="group" aria-label="四位黄铜字轮">
                     {Array.from({ length: puzzle.length ?? 4 }, (_, i) => (
                       <div className="lock-wheel" key={i}>
+                        <WheelMark digit={puzzleInput[i]} />
                         {[1, -1].map(step => (
                           <button key={step} type="button"
                             aria-label={`第${i + 1}位${step > 0 ? "加一" : "减一"}，当前${puzzleInput[i] ?? "0"}`}
@@ -473,7 +479,9 @@ function GameBody() {
                               setPuzzleInput(digits.join(""));
                               setPuzzleMsg(null);
                             }}>
-                            {step > 0 ? "▴" : "▾"}
+                            <svg width="12" height="8" viewBox="0 0 12 8" fill="currentColor" aria-hidden>
+                              <path d={step > 0 ? "M0 8 6 0 12 8Z" : "M0 0 6 8 12 0Z"} />
+                            </svg>
                           </button>
                         ))}
                       </div>
@@ -490,7 +498,6 @@ function GameBody() {
                         setPuzzleMsg(null);
                       }}
                       onKeyDown={(e) => { if (e.key === "Enter") handlePuzzleSubmit(); }}
-                      placeholder="0000"
                     />
                   </div>
                 ) : null}
@@ -586,13 +593,21 @@ function GameBody() {
             <div className="drawer-head">
               <div>
                 <h3>值班线索本 ({resolvedClues.length})</h3>
-                <p className="drawer-sub">
-                  {state.anchorActive
-                    ? "当前正握住虚线：所有规则已还原为清醒原文。"
-                    : `当前月相：${moon.label}（${stageNow === "clear" ? "墨迹稳定" : "部分规则可能已被月光静默改写"}）`}
+                <p className="drawer-sub" role="status">
+                  {state.anchorActive ? (
+                    <>
+                      <strong>{anchorResult} · 暗墨剩 {state.anchorCharges} 次</strong>
+                      {tamperedCountNow > 0 ? "划线处是月光改写的字句。" : "没有可对照的改写。"}
+                      进入下一幕自动松开。
+                    </>
+                  ) : (
+                    <>{moon.label} · {stageNow === "clear" ? "墨迹稳定" : "守则可能已被月光改写"}。
+                      {state.anchorCharges ? "握住虚线消耗 1 次暗墨。" : "暗墨已用尽，暂时无法校验。"}
+                    </>
+                  )}
                 </p>
               </div>
-              <button className="hud-btn" onClick={() => setShowClues(false)}>
+              <button className="hud-btn" autoFocus onClick={() => setShowClues(false)}>
                 关闭
               </button>
             </div>
@@ -604,15 +619,17 @@ function GameBody() {
               <button
                 className={`hud-btn anchor-btn ${state.anchorActive ? "active" : ""}`}
                 onClick={handleToggleAnchor}
+                aria-pressed={state.anchorActive}
+                disabled={!state.anchorActive && !state.anchorCharges}
               >
-                {state.anchorActive ? "松开虚线" : `握住虚线校验原文 (剩 ${state.anchorCharges} 次)`}
+                {state.anchorActive ? "松开虚线" : `握住虚线 (剩 ${state.anchorCharges} 次)`}
               </button>
             </div>
             <div className="clue-list">
               {resolvedClues.length === 0 ? (
                 <p className="empty">暂无线索。</p>
               ) : (
-                resolvedClues.map((c) => (
+                displayedClues.map((c) => (
                   <article
                     key={c.id}
                     className={`clue-card ${c.revealedDiff ? "diff" : c.showingTampered ? "tampered" : ""}`}
@@ -621,7 +638,7 @@ function GameBody() {
                       <h4>{c.title}</h4>
                       <span className="clue-kind">
                         {c.revealedDiff
-                          ? "已识破篡改"
+                          ? "守则原文"
                           : c.kind === "rule"
                             ? "守则"
                             : c.kind === "archive"

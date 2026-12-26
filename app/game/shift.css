@@ -199,16 +199,30 @@
   box-shadow: 0 0 0 3px #090d15;
 }
 .lock-wheel {
+  position: relative;
   display: grid;
   width: var(--wheel);
   gap: 46px;
   background: linear-gradient(#141923 28%, #865935 30%, #f8dca0 45%, #d0a76f 60%, #60401e 70%, #141923 72%);
   box-shadow: inset 3px 0 0 #392718, inset -3px 0 0 #251b13;
 }
+.wheel-mark {
+  position: absolute;
+  width: 19px;
+  height: 29px;
+  inset: 0;
+  margin: auto;
+  fill: #2d1b0c;
+  filter: drop-shadow(0 1px 0 #ffe0aa);
+}
+.lock-wheel:nth-child(2) .wheel-mark { transform: rotate(-3deg) scaleX(.94); }
+.lock-wheel:nth-child(3) .wheel-mark { transform: rotate(2deg) scaleY(.96); }
+.lock-wheel:nth-child(4) .wheel-mark { transform: skewX(-3deg); }
 .lock-wheel button {
+  display: grid;
+  place-items: center;
   height: 38px;
   color: var(--gold);
-  font-size: 21px;
   background: linear-gradient(#243246, #0b131f);
   border: 1px solid #86684666;
 }
@@ -226,12 +240,13 @@
   padding: 0 0 0 var(--inset);
   border: none;
   background: transparent;
-  color: #2b1b13;
+  color: transparent;
+  caret-color: #3e210e;
   font: bold 28px var(--mono);
   letter-spacing: calc(var(--wheel) - 1ch);
 }
 .lock-wheels:has(input:focus-visible) { outline: 2px solid #ffdd94; outline-offset: 4px; }
-.lock-wheels .puzzle-input::placeholder { color: #604024; opacity: 1; }
+.lock-wheels .puzzle-input::selection { color: transparent; background: #325d875c; }
 .choices .choice {
   padding: 16px 32px 16px 49px;
   position: relative;
@@ -280,6 +295,7 @@
 }
 .drawer .drawer-head { border-bottom: 1px solid var(--line-2); padding-bottom: 20px; margin-bottom: 20px; }
 .drawer-head h3 { color: #fae5b7; letter-spacing: .08em; }
+.drawer-sub strong { display: block; color: var(--gold); font-size: 14px; margin: 6px 0 2px; }
 .drawer .drawer-actions, .drawer .save-slot {
   display: flex;
   flex-wrap: wrap;

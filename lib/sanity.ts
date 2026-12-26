@@ -58,8 +58,6 @@ const THRESHOLDS: {
 
 export const RECOVER_NOTE = "你压低呼吸，月色稍微退开了一点。";
 
-export const ANCHOR_NOTE = "你攥紧了不反光的地图虚线——墨迹正在恢复原状。";
-
 export function sanityState(sanity: number): SanityState {
   const s = Number.isFinite(sanity) ? Math.max(0, Math.min(100, sanity)) : 100;
   for (const t of THRESHOLDS) {

@@ -3,6 +3,7 @@ import { ACHIEVEMENTS, earnedFromAlbum, earnedInShift, type AchievementId } from
 import { award, readAlbum, recordRuleView } from "@/lib/save";
 import { START_NODE, STORY } from "@/lib/story";
 import type { ClueId, ContentStage, GameState } from "@/lib/types";
+import { Icon } from "../Insignia";
 
 type Notice = { id: AchievementId; top: boolean };
 
@@ -60,7 +61,7 @@ export function ShiftNotices({ state, open, drawer, stage }: {
   const entry = ACHIEVEMENTS[current.id];
   return (
     <div key={current.id} className={`achievement-toast ${current.top ? "top" : "bottom"}`} role="status">
-      <span aria-hidden>☾</span>
+      <Icon name="moon" />
       <div>
         <small>{entry.hint ? "隐藏成就" : "成就"}已解锁 · {entry.group}</small>
         <strong>{entry.title}</strong>

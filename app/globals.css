@@ -352,10 +352,11 @@ a.menu-item:active, .btn:not(:disabled):active {
 }
 .achievement-toast.top { top: max(16px, env(safe-area-inset-top)); }
 .achievement-toast.bottom { bottom: max(16px, env(safe-area-inset-bottom)); }
-.achievement-toast span {
-  font-size: 36px;
+.achievement-toast .icon {
+  width: 32px;
+  height: 32px;
   color: var(--moon);
-  text-shadow: 0 0 14px #b9cee690;
+  filter: drop-shadow(0 0 7px #b9cee690);
 }
 .achievement-toast small {
   font-size: 11px;
