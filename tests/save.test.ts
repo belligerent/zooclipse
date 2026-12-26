@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { applyEffects, createState } from "@/lib/engine";
+import { activateAnchor, applyEffects, createState, deactivateAnchor } from "@/lib/engine";
 import { award, clearAuto, readAlbum, readSaves, saveAuto, saveManual } from "@/lib/save";
 import { CLUES, STORY } from "@/lib/story";
 
@@ -30,6 +30,23 @@ describe("hidden achievements", () => {
 
 describe("preview save compatibility", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps paid reviews across auto and manual saves, including an active legacy save", () => {
+    let data = "";
+    vi.stubGlobal("window", { localStorage: {
+      getItem: () => data,
+      setItem: (_key: string, value: string) => { data = value; },
+    } });
+    const s = applyEffects(createState("desk_manual"), { clues: ["r1_manual"], sanity: -45, anchorCharges: -2 });
+    const paid = activateAnchor(s, CLUES).state;
+    saveAuto(deactivateAnchor(paid), "已松开");
+    saveManual(0, { ...paid, anchorCalibrated: undefined }, "旧档仍握住");
+    const book = readSaves();
+    for (const slot of [book.auto, book.manual[0]]) {
+      const review = activateAnchor(deactivateAnchor(slot!.state), CLUES);
+      expect(review).toEqual({ ok: true, state: paid, detected: 0 });
+    }
+  });
 
   it.each([
     ["rabbit_mirror_preview", "rabbit_exit"],

@@ -192,6 +192,8 @@ export interface GameState {
   anchorCharges: number;
   /** 是否正握住地图虚线查看清醒原文 */
   anchorActive: boolean;
+  /** 本幕已付过校验费用，松开后仍可免费复查。旧档缺少该字段。 */
+  anchorCalibrated?: boolean;
   /** 曾在清醒或锚点状态下看过的动态规则 */
   seenClearClues: ClueId[];
   /** 玩家主动使用锚点识破的篡改总数 */

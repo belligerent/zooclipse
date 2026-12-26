@@ -210,3 +210,9 @@
 
 - 将虚线校验反馈、夜巡特写、手绘字轮和场景刻字修订纳入同一发布版本。沿用 `main` 分支的 [Pages 工作流](../.github/workflows/pages.yml)。
 - 使用 `NEXT_PUBLIC_BASE_PATH=/zooclipse` 通过类型检查、58 项测试和生产构建。部署结果见 [GitHub Actions](https://github.com/belligerent/zooclipse/actions/workflows/pages.yml)。
+
+## 2026-12-26 · 暗墨按幕计费
+
+- 每幕首次识破改写只扣 1 次暗墨。没有改写时不扣墨，也不会提前锁定原文。松开后可点「免费复查」，不重复累计识破数，余量为零仍能复查。
+- 自动档、手动档和回退快照保留本幕校验状态。进入下一幕重置，草坪脱险消耗和两处补墨不变。旧档中若仍握住虚线，松开后可继续免费复查。
+- 同步封面说明、地图线索、故事圣经、规则矩阵和架构文档。WSL Pages 构建、61 项测试及三档宽度的 Chromium 交互检查通过。未做真机或全路线复测。

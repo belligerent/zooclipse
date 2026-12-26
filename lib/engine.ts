@@ -27,6 +27,7 @@ export function createState(startNode: string): GameState {
     sanity: START_SANITY,
     anchorCharges: START_ANCHOR_CHARGES,
     anchorActive: false,
+    anchorCalibrated: false,
     seenClearClues: [],
     detectedTamperCount: 0,
     visited: [startNode],
@@ -125,8 +126,7 @@ export function enterNode(
   node: StoryNode,
   opts?: { free?: boolean },
 ): GameState {
-  // 切换节点时自动松开锚点，避免永久免费无视污染
-  const base: GameState = { ...state, anchorActive: false };
+  const base: GameState = { ...state, anchorActive: false, anchorCalibrated: false };
   const applied = applyEffects(base, node.enter);
   const cost = node.ending ? 0 : opts?.free ? 0 : NODE_COST;
   const visited = applied.visited.includes(node.id)
@@ -169,20 +169,24 @@ export function choose(
   return moveTo(withEffects, nodes, choice.to, { beforeSanity: state.sanity });
 }
 
-/** 激活锚点（握住哑光地图虚线）：消耗 1 次机会，短暂还原所有动态规则原文 */
+/** 仅在本幕首次校验出篡改时扣墨。detected 只计本次新识破的条数。 */
 export function activateAnchor(
   state: GameState,
-  clueMap?: Record<ClueId, ClueDef>,
+  clueMap: Record<ClueId, ClueDef>,
 ): { ok: boolean; state: GameState; detected: number } {
   if (state.anchorActive) {
+    return { ok: true, state, detected: 0 };
+  }
+  if (state.anchorCalibrated) {
+    return { ok: true, state: { ...state, anchorActive: true }, detected: 0 };
+  }
+  const detected = countTamperedUnderMoon(state.clues, clueMap, state.sanity);
+  if (!detected) {
     return { ok: true, state, detected: 0 };
   }
   if (state.anchorCharges <= 0) {
     return { ok: false, state, detected: 0 };
   }
-  const detected = clueMap
-    ? countTamperedUnderMoon(state.clues, clueMap, state.sanity)
-    : 0;
   const seenClear = new Set(state.seenClearClues);
   state.clues.forEach((c) => seenClear.add(c));
   return {
@@ -192,6 +196,7 @@ export function activateAnchor(
       ...state,
       anchorCharges: state.anchorCharges - 1,
       anchorActive: true,
+      anchorCalibrated: true,
       // R1–R8 都有两档篡改，线索只增不减。一次校准覆盖手上所有已改写的规则。
       shift: { survived: false, ...state.shift, inkUsed: true, distinct: Math.max(state.shift?.distinct ?? 0, detected) },
       seenClearClues: [...seenClear],
@@ -202,7 +207,8 @@ export function activateAnchor(
 
 export function deactivateAnchor(state: GameState): GameState {
   if (!state.anchorActive) return state;
-  return { ...state, anchorActive: false };
+  // 旧档中仍握住虚线，说明此前已扣墨。
+  return { ...state, anchorActive: false, anchorCalibrated: state.anchorCalibrated ?? true };
 }
 
 /** 规范化 spot-diff 多选答案（按字典序用 | 拼接） */

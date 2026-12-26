@@ -32,6 +32,41 @@ describe("zooclipse engine", () => {
     expect(manualOff.anchorActive).toBe(false);
   });
 
+  it("leaves a clean check untouched and charges only if a later mistake causes rewrites", () => {
+    const clean = applyEffects(createState("rabbit_pavilion"), { clues: ["r1_manual"], sanity: -36 });
+    expect(clean.sanity).toBe(50);
+    for (const s of [clean, { ...clean, anchorCharges: 0 }, { ...clean, sanity: 29, clues: [] }]) {
+      const result = activateAnchor(s, CLUES);
+      expect(result.ok).toBe(true);
+      expect(result.state).toBe(s);
+      expect(result.detected).toBe(0);
+    }
+    const wrong = solvePuzzle(clean, STORY, STORY.rabbit_pavilion, "A|B").state;
+    const checked = activateAnchor(wrong, CLUES);
+    expect(checked.detected).toBe(1);
+    expect(checked.state.anchorCharges).toBe(2);
+    expect(checked.state.shift?.inkUsed).toBe(true);
+  });
+
+  it("allows free reviews at zero ink even after a phase change, until the next scene", () => {
+    const s = applyEffects(createState("rabbit_pavilion"), {
+      clues: ["r1_manual", "r2_rabbit"], sanity: -55, anchorCharges: -2,
+    });
+    const first = activateAnchor(s, CLUES).state;
+    expect(first.anchorCharges).toBe(0);
+    expect(activateAnchor(first, CLUES).state).toBe(first);
+    const wrong = solvePuzzle(deactivateAnchor(first), STORY, STORY.rabbit_pavilion, "A|B").state;
+    expect(wrong.sanity).toBeLessThan(30);
+    const review = activateAnchor(wrong, CLUES);
+    expect(review).toEqual({ ok: true, detected: 0, state: { ...wrong, anchorActive: true } });
+    expect(review.state.detectedTamperCount).toBe(2);
+    const next = moveTo(review.state, STORY, "rabbit_exit");
+    expect(activateAnchor(next, CLUES)).toEqual({ ok: false, state: next, detected: 0 });
+    const refilled = activateAnchor(applyEffects(next, { anchorCharges: 1 }), CLUES);
+    expect(refilled.state.anchorCharges).toBe(0);
+    expect(refilled.state.detectedTamperCount).toBe(4);
+  });
+
   it("supports spot-diff puzzle regardless of selection order", () => {
     expect(normalizeSpotDiff("D | B")).toBe("B|D");
     const s = moveTo(createState(START_NODE), STORY, "rabbit_pavilion", { free: true });

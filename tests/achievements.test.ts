@@ -50,12 +50,19 @@ describe("night shift archives", () => {
     expect(ACHIEVEMENTS.moon_lady.note).toBe("原来，祂们是这样称呼她的。");
   });
 
-  it("tracks distinct rewrites separately from repeated ink use", () => {
+  it("counts only the first calibration in each scene toward ink achievements", () => {
     let s = walk(start(), ["desk_manual"]);
     s = { ...s, sanity: 42 };
     for (let i = 0; i < 3; i++) s = deactivateAnchor(activateAnchor(s, CLUES).state);
-    expect(s.detectedTamperCount).toBe(3);
-    expect(earnedInShift(s)).toEqual(expect.arrayContaining(["ink", "dry"]));
+    expect(s.detectedTamperCount).toBe(1);
+    expect(s.anchorCharges).toBe(2);
+    expect(earnedInShift(s)).toContain("ink");
+    expect(earnedInShift(s)).not.toContain("dry");
+    expect(earnedInShift({ ...s, clues: [...s.clues, "handwriting"] })).not.toContain("writing");
+    for (const node of ["desk_monitor", "desk_door"]) {
+      s = activateAnchor(moveTo(s, STORY, node), CLUES).state;
+    }
+    expect(earnedInShift(s)).toContain("dry");
     expect(earnedInShift(s)).not.toContain("proof");
     const booth = walk(start(), toBooth);
     expect(earnedInShift(activateAnchor({ ...booth, sanity: 29 }, CLUES).state)).toContain("proof");
@@ -77,7 +84,7 @@ describe("night shift archives", () => {
     expect(earnedInShift(retry)).not.toContain("math");
     expect(earnedInShift(retry)).not.toContain("perfect");
     expect(earnedInShift(retry)).toContain("trust");
-    const door = walk(activateAnchor(lion, CLUES).state, ["lion_roar", "office_door"]);
+    const door = walk(activateAnchor({ ...lion, sanity: 49 }, CLUES).state, ["lion_roar", "office_door"]);
     const failed = solvePuzzle(door, STORY, STORY.office_door, "1111").state;
     const after = walk(failed, [...office.slice(2), ...dawn]);
     expect(earnedInShift(after)).not.toContain("trust");

@@ -56,6 +56,7 @@ function GameBody() {
   const [albumCount, setAlbumCount] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [showClues, setShowClues] = useState(false);
+  const [checkedClear, setCheckedClear] = useState(false);
   const clueDrawer = useRef<HTMLElement>(null);
   const archive = useRef<HTMLDialogElement>(null);
   const [showArchive, setShowArchive] = useState(false);
@@ -186,6 +187,13 @@ function GameBody() {
   const anchorResult = tamperedCountNow
     ? `已还原 ${tamperedCountNow} 条守则`
     : resolvedClues.some(c => c.kind === "rule") ? "守则已是原文" : "尚未收集守则";
+  const canReview = state.anchorCalibrated && tamperedCountNow > 0;
+  const needsInk = tamperedCountNow > 0 && !canReview && !state.anchorActive;
+  const anchorHint = canReview ? "本幕已校验，复查不消耗暗墨。"
+    : !tamperedCountNow ? "没有改写，不消耗暗墨。"
+    : state.anchorCharges ? "本幕首次校验消耗 1 次暗墨，之后可免费复查。"
+    : "暗墨已用尽，暂时无法校验。";
+  const anchorLabel = state.anchorActive ? "松开虚线" : canReview ? "免费复查" : `握住虚线 (${state.anchorCharges})`;
   const displayedClues = state.anchorActive && tamperedCountNow
     ? [...resolvedClues].sort((a, b) => Number(b.revealedDiff) - Number(a.revealedDiff))
     : resolvedClues;
@@ -243,13 +251,14 @@ function GameBody() {
       flash("地图虚线已经被月光浸得发白，校准次数用完了。");
       return;
     }
-    setState(res.state);
-    if (showClues || res.detected > 0) {
-      setToast(null);
-      setShowClues(true);
-    } else {
-      flash(`${anchorResult}。本次消耗 1 次暗墨，剩余 ${res.state.anchorCharges} 次。`);
+    if (!res.state.anchorActive) {
+      if (showClues) setCheckedClear(true);
+      else flash(`${anchorResult}。未消耗暗墨，剩余 ${state.anchorCharges} 次。`);
+      return;
     }
+    setState(res.state);
+    setToast(null);
+    setShowClues(true);
   };
 
   const handlePieceToggle = (key: string) => {
@@ -337,13 +346,13 @@ function GameBody() {
             className={`hud-btn anchor-btn ${state.anchorActive ? "active" : ""}`}
             onClick={handleToggleAnchor}
             aria-pressed={state.anchorActive}
-            title={state.anchorActive ? "松开虚线，恢复当前月相下的字迹" : "消耗 1 次暗墨，核对守则原文。进入下一幕自动松开。"}
+            title={state.anchorActive ? "松开虚线，恢复当前月相下的字迹" : anchorHint}
           >
-            <Icon name="map" />{state.anchorActive ? "松开虚线" : `握住虚线 (${state.anchorCharges})`}
+            <Icon name="map" />{anchorLabel}
           </button>
           <button
             className={`hud-btn ${tamperedCountNow > 0 && !state.anchorActive ? "pulse-hint" : ""}`}
-            onClick={() => setShowClues(true)}
+            onClick={() => { setCheckedClear(false); setShowClues(true); }}
           >
             <Icon name="book" />线索 <em>{state.clues.length}</em>
           </button>
@@ -597,12 +606,13 @@ function GameBody() {
                   {state.anchorActive ? (
                     <>
                       <strong>{anchorResult} · 暗墨剩 {state.anchorCharges} 次</strong>
-                      {tamperedCountNow > 0 ? "划线处是月光改写的字句。" : "没有可对照的改写。"}
-                      进入下一幕自动松开。
+                      {tamperedCountNow > 0 ? "划线处是月光改写的字句。本幕可免费复查。" : "没有可对照的改写。"}
                     </>
+                  ) : checkedClear && !tamperedCountNow ? (
+                    <strong>{anchorResult} · 未消耗暗墨</strong>
                   ) : (
                     <>{moon.label} · {stageNow === "clear" ? "墨迹稳定" : "守则可能已被月光改写"}。
-                      {state.anchorCharges ? "握住虚线消耗 1 次暗墨。" : "暗墨已用尽，暂时无法校验。"}
+                      {anchorHint}
                     </>
                   )}
                 </p>
@@ -620,9 +630,9 @@ function GameBody() {
                 className={`hud-btn anchor-btn ${state.anchorActive ? "active" : ""}`}
                 onClick={handleToggleAnchor}
                 aria-pressed={state.anchorActive}
-                disabled={!state.anchorActive && !state.anchorCharges}
+                disabled={needsInk && !state.anchorCharges}
               >
-                {state.anchorActive ? "松开虚线" : `握住虚线 (剩 ${state.anchorCharges} 次)`}
+                {anchorLabel}
               </button>
             </div>
             <div className="clue-list">

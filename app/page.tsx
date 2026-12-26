@@ -69,7 +69,7 @@ export default function HomePage() {
           <button className="hud-btn" onClick={() => guide.current?.close()}>关闭</button>
         </div>
         <p>22:00，你替失联的夜班主管「月姐」值闭园夜班。云层散开，天空悬着一轮不该在今晚出现的满月。</p>
-        <p>理智越低，月相越满。手册上的字迹会悄悄改变。发现异常时，打开「线索本」，按下「握住虚线」对照原文。校准次数有限。</p>
+        <p>理智越低，月相越满，手册上的字迹会悄悄改变。打开「线索本」，按「握住虚线」对照原文。每幕首次识破改写消耗 1 次暗墨，同一幕复查或没有改写时不消耗。</p>
         <p>进度自动保存在当前浏览器。开始新夜班会覆盖自动存档，如需保留进度，请先在「存档」中手动保存。</p>
         <p>全六章 · {PLAYABLE_NODES} 个剧情节点 · {TARGET_SCOPE.routes} 条路线<br />
           {CLUE_TOTAL} 条线索 · {DYNAMIC_RULE_TOTAL} 条动态规则 · {ENDING_TOTAL} 个结局</p>
