@@ -569,36 +569,14 @@ a.menu-item:active, .btn:not(:disabled):active {
 
 .choice { text-align: left; }
 .choice.locked { opacity: .72; }
-.choice.corrupt { --rim: linear-gradient(#e5f2ff, #6586a4); }
-.choice.special { --rim: linear-gradient(#ffeba2, #c08741); }
-.choice-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
 .choice-label {
+  display: block;
   font-size: 14.5px;
   line-height: 1.5;
   color: #edf1f8;
 }
-.choice-tag {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  padding: 2px 7px;
-  border: 1px solid rgba(201, 62, 52, 0.45);
-  color: #ebb2ad;
-}
-.choice-tag.gold {
-  border-color: rgba(212, 178, 106, 0.55);
-  color: var(--gold);
-}
-.choice-tag.silver {
-  border-color: rgba(185, 206, 230, 0.6);
-  color: var(--moon);
-}
 .choice-hint {
+  display: block;
   margin-top: 6px;
   font-size: 12px;
   color: var(--ink-faint);

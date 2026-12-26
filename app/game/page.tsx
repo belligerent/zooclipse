@@ -12,6 +12,7 @@ import {
   failureOf,
   isChoiceAvailable,
   isChoiceVisible,
+  meetsCondition,
   moveTo,
   progressOf,
   solvePuzzle,
@@ -162,7 +163,7 @@ function GameBody() {
       const updatedCount = readAlbum().length;
       setAlbumCount(updatedCount);
       if (isNew && updatedCount === 1) {
-        flash("首次完成结局！特殊分支「水镜线 / 月蚀线」已解锁。");
+        flash("下回再值夜班，有些地方你就认得了。");
       }
     } else {
       saveAuto(state, node.title);
@@ -205,7 +206,7 @@ function GameBody() {
 
   const handleChoose = (c: Choice) => {
     if (!isChoiceAvailable(state, c, { anyEnding })) {
-      flash(c.lockedHint ?? "当前条件未满足。");
+      flash(c.lockedHint ?? "你伸出手，又慢慢收了回来。");
       return;
     }
     setHistory((h) => [...h, state]);
@@ -418,7 +419,7 @@ function GameBody() {
                   <span className="anchor-pill">已握住虚线 · {anchorResult}</span>
                 ) : stageNow !== "clear" ? (
                   <span className="moon-pill">
-                    {stageNow === "warped" ? "月光微侵 · 注意字迹变化" : "满月高污染 · 谨慎辨别"}
+                    {stageNow === "warped" ? "纸边泛银" : "墨迹洇开了"}
                   </span>
                 ) : null}
               </div>
@@ -547,25 +548,15 @@ function GameBody() {
                 return (
                   <button
                     key={idx}
-                    className={`choice ${avail ? "" : "locked"} ${c.corruptOnly ? "corrupt" : ""} ${c.special ? "special" : ""}`}
+                    className={avail ? "choice" : "choice locked"}
+                    aria-disabled={!avail}
                     onClick={() => handleChoose(c)}
                   >
-                    <div className="choice-top">
-                      <span className="choice-label">{label}</span>
-                      {c.special && c.branch ? (
-                        <span className="choice-tag gold">
-                          特殊分支 · {c.branch} · {avail ? "已解锁" : "未解锁"}
-                        </span>
-                      ) : c.tag ? (
-                        <span className={`choice-tag ${c.corruptOnly ? "silver" : ""}`}>
-                          {c.tag}
-                        </span>
-                      ) : null}
-                    </div>
+                    <span className="choice-label">{label}</span>
                     {!avail && c.lockedHint ? (
-                      <div className="choice-hint lock"><Icon name="lock" /> {c.lockedHint}</div>
-                    ) : c.hint ? (
-                      <div className="choice-hint">{c.hint}</div>
+                      <span className="choice-hint lock"><Icon name="lock" /> {c.lockedHint}</span>
+                    ) : avail && c.hint && meetsCondition(state, c.hintIf, { anyEnding }) ? (
+                      <span className="choice-hint">{c.hint}</span>
                     ) : null}
                   </button>
                 );

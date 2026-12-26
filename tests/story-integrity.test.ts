@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ACHIEVEMENTS } from "@/lib/achievements";
 import {
   activateAnchor, choose, createState, failureOf, isChoiceAvailable,
-  isChoiceVisible, moveTo, solvePuzzle,
+  isChoiceVisible, meetsCondition, moveTo, solvePuzzle,
 } from "@/lib/engine";
 import { routeOf } from "@/lib/route";
 import { resolveClue } from "@/lib/rules";
@@ -44,6 +44,15 @@ function followPath(targets: string[], anyEnding = false, initial?: GameState): 
 }
 
 describe("story integrity", () => {
+  it("keeps choice hints free of outcome labels and mechanical spoilers", () => {
+    for (const node of Object.values(STORY)) {
+      for (const choice of node.choices ?? []) {
+        const text = [choice.hint, choice.lockedHint].join(" ");
+        expect(text, node.id).not.toMatch(/理智|SAN|档位|篡改|诱导|隐藏|分支|结局|解锁|校准次数|满月线|月蚀线|水镜线/);
+      }
+    }
+  });
+
   it("keeps the plate time legible without dating it before the inspection", () => {
     const time = STORY.office_door.puzzle!.answer.replace(/^(\d{2})/, "$1:");
     for (const text of [STORY.desk_monitor.text.join(""), CLUES.monitor_clip.body]) {
@@ -504,6 +513,18 @@ describe("story integrity", () => {
     const finish = ["dome_unlock", "dome_switch", "dome_calibrate", "dome_dark", "dome_exit"];
     const exits = (state: GameState) => STORY[state.nodeId].choices!
       .filter((c) => isChoiceVisible(state, c) && isChoiceAvailable(state, c)).map((c) => c.to);
+
+    it("only hints at the lower-floor detour when carrying the ticket", () => {
+      for (const ticket of [false, true]) {
+        const dispatch = followPath([...toDesk, "office_dispatch"], true, gate(ticket));
+        const eclipse = STORY.office_dispatch.choices!.find(c => c.branch === "月蚀线")!;
+        const entry = followPath(["office_exit", "aquarium_entry"], true, dispatch);
+        const upstairs = STORY.aquarium_entry.choices!.find(c => c.to === "dome_archive")!;
+        expect(meetsCondition(dispatch, eclipse.hintIf)).toBe(ticket);
+        expect(meetsCondition(entry, upstairs.hintIf)).toBe(ticket);
+        expect(exits(entry)).toContain("dome_archive");
+      }
+    });
 
     it("requires the mirror route, ticket and portable lamp separately for the descent", () => {
       const entry = followPath(["aquarium_entry"], true, stairs(true, true));

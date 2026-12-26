@@ -50,7 +50,7 @@
 ## 一次操作如何生效
 
 1. **初始化。** 游戏页优先处理有效的 `?node=<id>`，其次按 `?continue=1` 恢复有效自动存档，否则从 `START_NODE` 免费进入。直接跳到节点不会补齐沿途线索和标记，验证路线时应从起点推进。
-2. **展示。** 页面按 `state.nodeId` 读取节点。`isChoiceVisible` 决定是否展示，`isChoiceAvailable` 判断能否选择。页面从图鉴计算 `anyEnding` 并传给条件检查。线索和选项通过 `resolveClue`、`resolveChoiceLabel` 获取当前文案。
+2. **展示。** 页面按 `state.nodeId` 读取节点。`isChoiceVisible` 决定是否展示，`isChoiceAvailable` 判断能否选择。页面从图鉴计算 `anyEnding` 并传给条件检查。线索和选项通过 `resolveClue`、`resolveChoiceLabel` 获取当前文案。可选时按 `meetsCondition` 检查可选字段 `hintIf` 后展示 `hint`，例如仅持票时在借灯柜和铁梯旁提醒负二层的行程。锁定时只展示 `lockedHint`。旁白不改变选项条件，也不写入存档。
 3. **推进。** 选择调用 `choose`，引擎复查可见性和可用性，应用选项效果后调用 `moveTo`。直连节点通过 `next` 前进。解谜调用 `solvePuzzle`，成功时应用奖励再转到 `successTo`。失败且配置了 `failTo` 时直接转场，否则扣除理智并留在原节点。游戏页按节点是否改变决定是否保存回退快照，允许从误判结局回到题目。
 4. **进入节点。** `enterNode` 松开锚点，应用 `enter`，扣除节点消耗并记录访问。免费进入和结局节点免收节点消耗。握住锚点会改变当前文本档位，SAN 数值保持不变。
 5. **处理结果。** 游戏页在非结局状态自动保存，并通过 `failureOf` 检查理智归零。归零时页面跳转至 `end_eclipse_loss`。进入结局后解锁图鉴并清空自动档，保留手动档。

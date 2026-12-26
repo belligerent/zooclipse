@@ -24,13 +24,13 @@ export const CH2_NODES: Record<string, StoryNode> = {
         label: "低头快步走过兔园，不看树荫",
         to: "rabbit_bench",
         effects: { sanity: -12 },
+        hint: "鞋跟敲在石板上，身后总多响半拍。",
       },
       {
-        label: "停在树荫下，竖起耳朵听是不是有什么声音",
+        label: "在树荫下停一停，听仔细些",
         to: "rabbit_laugh_check",
         effects: { sanity: -14 },
-        tag: "异样",
-        hint: "理智大幅下降，很可能会触发第一次守则篡改",
+        hint: "风吹得衣领贴紧了脖子。头顶的叶子却一动不动。",
       },
     ],
   },
@@ -46,7 +46,7 @@ export const CH2_NODES: Record<string, StoryNode> = {
     text: [
       "风停了。",
       "就在你右后方的灌木丛里，传来两声极轻、极短促的笑——像小孩子捂着嘴在偷笑，又像有人隔着玻璃在模仿人的呼吸。",
-      "与此同时，你口袋里的《巡园手册》微微一沉。打开「线索本」看看，刚才的文字还和入园时一样吗？",
+      "口袋里的《巡园手册》微微一沉。隔着衣料，你听见钢笔尖在纸上沙沙地走。",
     ],
     enter: { sanity: -2 },
     choices: [
@@ -58,14 +58,11 @@ export const CH2_NODES: Record<string, StoryNode> = {
       {
         label: "轻声问一句：「……是谁在笑？」",
         to: "end_rabbit_laugh",
-        tag: "危险",
       },
       {
         label: "松开虚线，顺着温柔的笑声走近灌木",
         to: "end_rabbit_laugh",
         corruptOnly: true,
-        tag: "月光诱导",
-        hint: "低理智时浮现的诱导选项",
       },
     ],
   },
@@ -80,7 +77,7 @@ export const CH2_NODES: Record<string, StoryNode> = {
     text: [
       "你扶着木长椅喘了口气。长椅腿下压着一张揉成团的小纸条，展开后，开头拼命写着某个人的姓名、住址与市民登记号。",
       "但写到一半全被划烂了，最后只剩歪歪扭扭的一行：「我是山羊。」",
-      "就在这时，头顶的云层彻底裂开。惨白的月光毫无遮拦地倾泻下来，口袋里的《巡园手册》边缘隐隐透出一层冷银——不妨打开「线索本」核对一下读过的守则。",
+      "云层裂开了。月光落在膝头，口袋里露出来的那一角手册也泛起银光。你用手遮了遮，银光还在。",
       "路尽头的煤气路灯柱下，忽然多出一个穿黑色制服的背影，正微微低头看着你手里的纸。",
     ],
     enter: {
@@ -96,7 +93,7 @@ export const CH2_NODES: Record<string, StoryNode> = {
         label: "主动走过去，问黑衣人月姐去了哪里",
         to: "rabbit_black_staff",
         effects: { sanity: -14 },
-        tag: "异样",
+        hint: "你刚想开口，那人已经把耳朵侧了过来。",
       },
     ],
   },
@@ -130,7 +127,7 @@ export const CH2_NODES: Record<string, StoryNode> = {
           warped: "听他说完，也许他说得对",
           corrupted: "太好了，不用再假装是人类了",
         },
-        hint: "进入隐藏「满月线」",
+        hint: "光是这么一想，冻僵的手指就暖和了些。",
       },
     ],
   },
@@ -153,11 +150,11 @@ export const CH2_NODES: Record<string, StoryNode> = {
         to: "end_goat",
       },
       {
-        label: "猛地咬破舌尖，攥紧暗墨虚线强行挣脱月光跑回凉亭",
+        label: "咬破舌尖，攥紧暗墨虚线，往凉亭跑",
         to: "rabbit_pavilion",
         if: { clues: ["map_dash"], minAnchorCharges: 1 },
-        lockedHint: "需要：仍有暗墨残留的地图虚线（剩余校准次数 ≥ 1）",
-        hint: "消耗 1 次虚线暗墨强行挣脱同化",
+        lockedHint: "拇指来回蹭了几下。纸上只剩一排浅浅的凹痕。",
+        hint: "再攥一次，纸上的墨就要淡去一截。",
         effects: { sanity: 14, anchorCharges: -1 },
       },
     ],
@@ -173,7 +170,7 @@ export const CH2_NODES: Record<string, StoryNode> = {
     text: [
       "凉亭顶遮住了直射的月光，空气总算安静下来。石桌上压着一张不知是谁用蘸水钢笔抄下来的夜班巡查抄件——墨水里夹着几道僵硬的涂改，显然抄写者在满月下看走了眼。",
       "你隐约觉得，这四行抄件里有两处与真正的夜班守则对不上——而且那几笔僵硬的起笔回钩，莫名让你背脊发凉。",
-      "趁现在还在凉亭暗处，先把被抄错篡改的两处找出来吧（也可以随时点击「握住虚线」比对原文）。",
+      "你把线索本摊在石桌上，拇指摸到了夹在页间的半截虚线。",
     ],
     enter: {
       flags: ["entered_pavilion"],

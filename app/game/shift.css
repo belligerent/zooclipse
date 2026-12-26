@@ -282,7 +282,7 @@
   --glass: #ffda73;
   box-shadow: 0 0 12px #f7ab3d85;
 }
-.choice-top .choice-label { color: #f6ead3; font-size: 16px; }
+.choice .choice-label { color: #f6ead3; font-size: 16px; }
 .choice .choice-hint { line-height: 1.65; color: var(--ink-dim); }
 .choice-hint .icon { vertical-align: middle; }
 .game-shell .foot-btn { color: var(--gold); min-height: 36px; }
@@ -342,7 +342,7 @@
   .choices .choice { padding: 14px 16px 14px 38px; }
   .choices .choice::before { width: 14px; height: 14px; left: 12px; }
   .choices .choice::after { display: none; }
-  .choice-top .choice-label { font-size: 15px; }
+  .choice .choice-label { font-size: 15px; }
   .stage .puzzle-box { padding: 14px; }
   .scene-office_door ~ .stage .puzzle-box { margin-top: 12px; }
   .scene-office_door ~ .stage .story-text p { line-height: 1.6; margin-bottom: 6px; }

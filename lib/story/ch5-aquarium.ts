@@ -30,14 +30,15 @@ export const CH5_NODES: Record<string, StoryNode> = {
         to: "mirror_steps",
         onlyIf: { flags: ["mirror_route"] },
         if: lowerFloor,
-        lockedHint: "下水镜层需要阿沉的旧票和园长室的便携强光提灯。",
+        lockedHint: "闸机的吞票口黑洞洞的。底下连第一级台阶都看不清。",
       },
       {
         label: "沿铁梯直接上楼，查穹顶档案",
         to: "dome_archive",
         onlyIf: { flags: ["eclipse_route"] },
         if: upperFloor,
-        hint: "上楼后就来不及再去负二层了。",
+        hintIf: { clues: ["aquarium_ticket"] },
+        hint: "你瞥了眼怀表。这一趟上去，怕是赶不及再下负二层了。",
       },
     ],
   },
@@ -260,7 +261,7 @@ export const CH5_NODES: Record<string, StoryNode> = {
     choices: [
       {
         label: "敲两短一长，等阿沉从负二层回敲",
-        hint: "管壁在掌心震了三下。他还在。",
+        hint: "掌心底下传来三下轻震。两短，一长。",
         if: { flags: ["valve_ready"] },
         onlyIf: { flags: ["valve_ready"] },
         to: "dome_exit",

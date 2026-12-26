@@ -82,7 +82,7 @@ describe("zooclipse engine", () => {
 
   it("gates the drink shop ticket until anyEnding is true", () => {
     const s = moveTo(createState(START_NODE), STORY, "drink_sealed", { free: true });
-    const specialChoice = STORY.drink_sealed.choices!.find((c) => c.special)!;
+    const specialChoice = STORY.drink_sealed.choices!.find((c) => c.to === "drink_ticket")!;
     expect(isChoiceAvailable(s, specialChoice, { anyEnding: false })).toBe(false);
     expect(isChoiceAvailable(s, specialChoice, { anyEnding: true })).toBe(true);
     expect(() => choose(s, STORY, specialChoice, { anyEnding: false })).toThrow();

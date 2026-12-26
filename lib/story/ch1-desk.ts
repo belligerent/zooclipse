@@ -25,13 +25,13 @@ export const CH1_NODES: Record<string, StoryNode> = {
       {
         label: "先坐到桌前，翻开《巡园手册》与导览图",
         to: "desk_manual",
+        hint: "灯下的纸页还带着一点暖意。",
       },
       {
         label: "走到窗边，仔细看一眼今晚那轮月亮",
         to: "desk_window",
         effects: { sanity: -12 },
-        tag: "异样",
-        hint: "理智大幅下滑，但会更早看见月光下的异常",
+        hint: "一丝冷风从窗缝里钻进了袖口。",
       },
     ],
   },
@@ -52,15 +52,15 @@ export const CH1_NODES: Record<string, StoryNode> = {
     enter: { flags: ["looked_moon_early"] },
     choices: [
       {
-        label: "猛地拉回木百叶窗帘，转身去翻《巡园手册》",
+        label: "拉上百叶窗，回桌前翻开《巡园手册》",
         to: "desk_manual",
+        hint: "拉绳就在手边，绳结磨得发亮。",
       },
       {
         label: "再多盯三秒，看清月亮边缘的黑影",
         to: "desk_stare",
         effects: { sanity: -21 },
-        tag: "危险",
-        hint: "会直接进入「盈凸月」以上档位，提前体验守则被篡改",
+        hint: "指尖抵着玻璃，颤得停不下来。",
       },
     ],
   },
@@ -91,7 +91,7 @@ export const CH1_NODES: Record<string, StoryNode> = {
     text: [
       "桌角摊着两样东西：一本边角起毛的《巡园手册》，和一张印在哑光厚纸上、绝不反光的旧园区导览图。",
       "导览图边缘原本印着一圈极深的黑色虚线，只是左侧早已沿着泛黄的旧撕痕缺了半截；右侧那半截也已被人提前裁下、静静夹在折页里，纸边磨得发软，像是被反复攥过无数次。旁边红笔写着小字：「如果纸上的字变了，攥紧这半截虚线。」",
-      "你把那半截暗墨虚线收进了掌心（点击顶部或线索本里的「握住虚线」，可短暂还原被月光改写的规则原文）。",
+      "你把那半截虚线拢进掌心。拇指刚好落在一处浅浅的指印上，那里比别处少了几笔暗墨。",
     ],
     enter: {
       clues: ["r1_manual", "map_dash"],

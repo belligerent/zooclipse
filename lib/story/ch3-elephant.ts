@@ -24,7 +24,7 @@ export const CH3_NODES: Record<string, StoryNode> = {
           corrupted: "靠近它，陪它待到不怕黑为止",
         },
         to: "elephant_rail",
-        tag: "异样",
+        hint: "鞋尖还没碰到黄线，脚底先麻了一下。",
       },
     ],
   },
@@ -108,7 +108,6 @@ export const CH3_NODES: Record<string, StoryNode> = {
         label: "趁还热，仰头喝一大口",
         to: "end_rabbit_laugh",
         corruptOnly: true,
-        tag: "月光诱导",
       },
     ],
   },
@@ -128,7 +127,7 @@ export const CH3_NODES: Record<string, StoryNode> = {
     enter: { sanity: -4 },
     choices: [
       { label: "把瓶子推回柜里，封柜停售", to: "drink_sealed" },
-      { label: "抿一口，试试月姐订的味道", to: "end_rabbit_laugh", tag: "危险" },
+      { label: "抿一口，试试月姐订的味道", to: "end_rabbit_laugh" },
     ],
   },
 
@@ -150,10 +149,10 @@ export const CH3_NODES: Record<string, StoryNode> = {
       {
         label: "移开银币，抽出浸水的旧票",
         to: "drink_ticket",
-        special: true,
         branch: "水镜线",
         if: { anyEnding: true },
-        lockedHint: "纸边一离开视线就消失了。完成任意结局后可辨认。",
+        lockedHint: "指尖刚碰到银币，那点蓝就缩回了碟底。",
+        hint: "还没翻过来，你就记起了背面那行白字。",
         effects: { clues: ["aquarium_ticket"], flags: ["mirror_route"] },
       },
     ],

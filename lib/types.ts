@@ -120,10 +120,10 @@ export interface Choice {
   hideIf?: Condition;
   onlyIf?: Condition;
   effects?: Effects;
-  tag?: string;
   hint?: string;
+  /** 仅控制选项下的旁白，不影响可见性或选择条件。 */
+  hintIf?: Condition;
   branch?: string;
-  special?: boolean;
 }
 
 export interface PuzzleOption {
