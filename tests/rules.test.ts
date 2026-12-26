@@ -29,7 +29,8 @@ describe("type-4 dynamic rules resolver", () => {
       seenClearClues: ["r1_manual"],
     });
     expect(corrupted.stage).toBe("corrupted");
-    expect(corrupted.body).toContain("抬头看她");
+    expect(corrupted.body).toContain("其实是 5 头");
+    expect(corrupted.body).toContain("今夜的月光一直在等你");
   });
 
   it("reveals diff side-by-side when anchor is active under low sanity", () => {

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>月蚀动物园 · 界面图册</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:#080f19; color:#eee4cc; font-family:"STSong","SimSun",serif }
+  main { display:grid; grid-template-columns:220px 1fr; height:100dvh }
+  nav { overflow:auto; padding:24px 18px; border-right:1px solid #b78c5359; background:#0d1827; scrollbar-width:thin }
+  h1 { font-size:24px; letter-spacing:.1em; margin:0 0 8px }
+  small { font:12px Georgia,serif; color:#edc98f; letter-spacing:.15em }
+  details { margin-top:20px; border-top:1px solid #b78c5359; padding-top:14px }
+  summary { color:#e2ba81; font-size:15px; padding-bottom:8px; cursor:pointer }
+  button,a { color:#cfdbed; background:none; border:1px solid transparent; font:inherit; font-size:15px; padding:10px 12px; cursor:pointer; text-decoration:none }
+  button:hover,a:hover { color:white; background:#192839 }
+  nav button { display:block; width:100%; text-align:left; letter-spacing:.08em }
+  button[aria-current=true] { color:#f8d59e; border-color:#b78c5377; background:#182637 }
+  section { display:grid; grid-template-rows:1fr auto; min-height:0; min-width:0 }
+  figure { display:grid; grid-template:minmax(0,1fr)/minmax(0,1fr); margin:12px; min-height:0; min-width:0; place-items:center }
+  img { width:100%; height:100%; min-height:0; min-width:0; object-fit:contain }
+  footer { display:flex; gap:8px; align-items:center; justify-content:center; padding:8px; border-top:1px solid #b78c5359 }
+  output { text-align:center; min-width:145px }
+  output small { display:block; margin-top:4px }
+  @media(max-width:700px) {
+    main { grid-template-columns:1fr; grid-template-rows:auto 1fr }
+    nav { max-height:23dvh; padding:12px 18px }
+    h1 { display:inline; font-size:17px }
+    details { margin-top:8px; padding-top:8px }
+    nav button { display:inline-block; width:auto; padding:6px }
+    footer { gap:2px }
+    footer button,footer a { padding:10px 6px }
+  }
+</style>
+<main>
+  <nav aria-label="界面目录">
+    <h1>月蚀动物园</h1>
+    <small>ZOOCLIPSE · 界面图册</small>
+  </nav>
+  <section>
+    <figure><img alt="封面" src="cover.jpg"></figure>
+    <footer>
+      <button id="prev" aria-label="上一张">←</button>
+      <output></output>
+      <button id="next" aria-label="下一张">→</button>
+      <a target="_blank" rel="noopener">查看原图</a>
+    </footer>
+  </section>
+</main>
+<script>
+const groups = {
+  "桌面": {cover:"封面",start:"值班室",rabbit:"兔园",gallery:"结局图鉴",archive:"成就档案"},
+  "手机与平板": {"phone-cover":"手机封面","phone-game":"开始夜班","phone-rabbit":"兔园",clues:"线索本",saves:"本地存档",tablet:"平板封面",small:"小屏封面","small-archive":"小屏档案"},
+  "第三至六章 · 含剧透": {elephant_entry:"大象区",drink_shop:"饮料店",guard_booth:"安保亭",lion_quiz:"白狮清点",lion_roar:"避光墙",office_lamp:"园长室 · 总控柜",office_warm:"园长室 · 显墨",aquarium_entry:"海洋馆",mirror_steps:"水下楼梯",mirror_chen:"负二层",mirror_jellyfish:"池沿","small-game":"小屏谜题",end_dawn:"结局页"}
+};
+const nav=document.querySelector("nav"), photo=document.querySelector("img");
+const entries=[];
+let current=0;
+for (const [label,items] of Object.entries(groups)) {
+  const group=document.createElement("details");
+  group.open=!entries.length;
+  group.appendChild(document.createElement("summary")).textContent=label;
+  nav.append(group);
+  for(const [id,name] of Object.entries(items)){
+    const index=entries.length;
+    const button=group.appendChild(document.createElement("button"));
+    button.textContent=name;
+    button.onclick=()=>show(index);
+    entries.push({id,name,button,group});
+  }
+}
+function show(i){
+  entries[current].button.removeAttribute("aria-current");
+  current=(i+entries.length)%entries.length;
+  const {id,name,button,group}=entries[current];
+  group.open=true;
+  button.setAttribute("aria-current","true");
+  button.scrollIntoView({block:"nearest"});
+  document.querySelector("a").href=photo.src=id+".jpg";
+  photo.alt=name;
+  photo.onload=()=>{document.querySelector("output").innerHTML=name+"<small>"+photo.naturalWidth+" × "+photo.naturalHeight+"</small>"};
+}
+document.querySelector("#prev").onclick=()=>show(current-1);
+document.querySelector("#next").onclick=()=>show(current+1);
+document.onkeydown=e=>{if(e.key==="ArrowLeft")show(current-1);if(e.key==="ArrowRight")show(current+1)};
+show(0);
+</script>
+</html>

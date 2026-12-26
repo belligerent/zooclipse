@@ -98,6 +98,8 @@ export interface Condition {
   maxSanity?: number;
   /** 最低理智要求 */
   minSanity?: number;
+  /** 最低剩余暗墨（地图虚线）校准次数要求 */
+  minAnchorCharges?: number;
   /** 特殊分支解锁条件：完成任意一个结局后解锁 */
   anyEnding?: boolean;
   /** 需要回退（第四面墙）次数 */
@@ -151,6 +153,8 @@ export interface Puzzle {
   /** spot-diff 可选：提示需找出几处异常 */
   selectCount?: number;
   failText: string;
+  /** 误判后直接转入指定节点，否则扣除理智并允许重试。 */
+  failTo?: string;
   failSanity?: number;
   successText: string;
   successTo: string;
@@ -194,6 +198,14 @@ export interface GameState {
   detectedTamperCount: number;
   visited: string[];
   undoCount: number;
+  /** 旧档缺少这组数据时，不推断全程零失误或未用墨。 */
+  shift?: {
+    errors?: number;
+    lionError?: boolean;
+    inkUsed?: boolean;
+    distinct: number;
+    survived: boolean;
+  };
 }
 
 export interface ProgressContext {

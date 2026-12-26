@@ -31,6 +31,7 @@ export function createState(startNode: string): GameState {
     detectedTamperCount: 0,
     visited: [startNode],
     undoCount: 0,
+    shift: { errors: 0, lionError: false, inkUsed: false, distinct: 0, survived: false },
   };
 }
 
@@ -53,6 +54,8 @@ export function applyEffects(state: GameState, effects?: Effects): GameState {
   });
   return {
     ...state,
+    ...(state.shift && (effects.anchorCharges ?? 0) < 0
+      ? { shift: { ...state.shift, inkUsed: true } } : {}),
     clues: [...clues],
     seenClearClues: [...seenClear],
     flags,
@@ -82,6 +85,12 @@ export function meetsCondition(
     return false;
   }
   if (condition.minSanity !== undefined && state.sanity < condition.minSanity) {
+    return false;
+  }
+  if (
+    condition.minAnchorCharges !== undefined &&
+    state.anchorCharges < condition.minAnchorCharges
+  ) {
     return false;
   }
   if (condition.minUndo !== undefined && state.undoCount < condition.minUndo) {
@@ -135,11 +144,16 @@ export function moveTo(
   state: GameState,
   nodes: Record<string, StoryNode>,
   nodeId: string,
-  opts?: { free?: boolean },
+  opts?: { free?: boolean; beforeSanity?: number },
 ): GameState {
   const node = nodes[nodeId];
   if (!node) throw new Error(`未找到剧情节点: ${nodeId}`);
-  return enterNode(state, node, opts);
+  const next = enterNode(state, node, opts);
+  const before = opts?.beforeSanity ?? state.sanity;
+  if (!opts?.free && !node.ending && before > 0 && before < 15 && next.sanity > 0) {
+    next.shift = { distinct: 0, ...next.shift, survived: true };
+  }
+  return next;
 }
 
 export function choose(
@@ -148,11 +162,11 @@ export function choose(
   choice: Choice,
   ctx?: ProgressContext,
 ): GameState {
-  if (!isChoiceAvailable(state, choice, ctx)) {
+  if (!isChoiceVisible(state, choice) || !isChoiceAvailable(state, choice, ctx)) {
     throw new Error(`选项不可用: ${choice.label}`);
   }
   const withEffects = applyEffects(state, choice.effects);
-  return moveTo(withEffects, nodes, choice.to);
+  return moveTo(withEffects, nodes, choice.to, { beforeSanity: state.sanity });
 }
 
 /** 激活锚点（握住哑光地图虚线）：消耗 1 次机会，短暂还原所有动态规则原文 */
@@ -178,6 +192,8 @@ export function activateAnchor(
       ...state,
       anchorCharges: state.anchorCharges - 1,
       anchorActive: true,
+      // R1–R8 都有两档篡改，线索只增不减。一次校准覆盖手上所有已改写的规则。
+      shift: { survived: false, ...state.shift, inkUsed: true, distinct: Math.max(state.shift?.distinct ?? 0, detected) },
       seenClearClues: [...seenClear],
       detectedTamperCount: state.detectedTamperCount + detected,
     },
@@ -217,16 +233,26 @@ export function solvePuzzle(
           : value === puzzle.answer;
 
   if (!ok) {
+    const failed = state.shift ? {
+      ...state,
+      shift: {
+        ...state.shift,
+        errors: (state.shift.errors ?? 0) + 1,
+        lionError: node.id === "lion_quiz" ? true : state.shift.lionError,
+      },
+    } : state;
     return {
       ok: false,
-      state: applyEffects(state, { sanity: -(puzzle.failSanity ?? PUZZLE_FAIL_COST) }),
+      state: puzzle.failTo
+        ? moveTo(failed, nodes, puzzle.failTo)
+        : applyEffects(failed, { sanity: -(puzzle.failSanity ?? PUZZLE_FAIL_COST) }),
       message: puzzle.failText,
     };
   }
   const next = applyEffects(state, puzzle.successEffects);
   return {
     ok: true,
-    state: moveTo(next, nodes, puzzle.successTo),
+    state: moveTo(next, nodes, puzzle.successTo, { beforeSanity: state.sanity }),
     message: puzzle.successText,
   };
 }

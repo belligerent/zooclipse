@@ -45,14 +45,36 @@ describe("zooclipse engine", () => {
     expect(good.state.flags.solved_p2_slice).toBe(true);
   });
 
-  it("gates special branch until anyEnding is true", () => {
-    const s = moveTo(createState(START_NODE), STORY, "desk_door", { free: true });
-    const specialChoice = STORY.desk_door.choices!.find((c) => c.special)!;
+  it("gates the drink shop ticket until anyEnding is true", () => {
+    const s = moveTo(createState(START_NODE), STORY, "drink_sealed", { free: true });
+    const specialChoice = STORY.drink_sealed.choices!.find((c) => c.special)!;
     expect(isChoiceAvailable(s, specialChoice, { anyEnding: false })).toBe(false);
     expect(isChoiceAvailable(s, specialChoice, { anyEnding: true })).toBe(true);
     expect(() => choose(s, STORY, specialChoice, { anyEnding: false })).toThrow();
     const after = choose(s, STORY, specialChoice, { anyEnding: true });
-    expect(after.nodeId).toBe("desk_special_preview");
+    expect(after.nodeId).toBe("drink_ticket");
+    expect(after.clues).toContain("aquarium_ticket");
+    expect(after.flags.mirror_route).toBe(true);
+  });
+
+  it("requires remaining anchor charges to escape fullmoon step", () => {
+    const base = moveTo(
+      applyEffects(createState(START_NODE), { clues: ["map_dash"], sanity: -50 }),
+      STORY,
+      "rabbit_fullmoon_step",
+      { free: true },
+    );
+    const escapeChoice = STORY.rabbit_fullmoon_step.choices!.find(
+      (c) => c.to === "rabbit_pavilion",
+    )!;
+    const depleted = { ...base, anchorCharges: 0 };
+    expect(isChoiceAvailable(depleted, escapeChoice)).toBe(false);
+    expect(isChoiceAvailable(base, escapeChoice)).toBe(true);
+
+    const escaped = choose(base, STORY, escapeChoice);
+    expect(escaped.nodeId).toBe("rabbit_pavilion");
+    expect(escaped.anchorCharges).toBe(base.anchorCharges - 1);
+    expect(escaped.sanity).toBe(base.sanity + 17);
   });
 
   it("triggers eclipse_loss when sanity reaches 0", () => {

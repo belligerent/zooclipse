@@ -21,7 +21,6 @@ import {
   ANCHOR_NOTE,
   RECOVER_NOTE,
   contentStage,
-  moonGlyph,
   sanityClass,
   sanityLevel,
   sanityNote,
@@ -36,9 +35,19 @@ import {
   readSaves,
   saveAuto,
   saveManual,
+  syncAchievements,
+  unlockEnding,
 } from "@/lib/save";
-import { unlockEnding } from "@/lib/save";
 import type { Choice, GameState } from "@/lib/types";
+import { ACHIEVEMENTS } from "@/lib/achievements";
+import { ShiftNotices } from "./ShiftNotices";
+import { Crest, Icon } from "../Insignia";
+import { Panorama } from "./Panorama";
+import { SanityDial } from "./SanityDial";
+import "./shift.css";
+import { Archive } from "../achievements/Archive";
+
+const MOON_LADY = ACHIEVEMENTS.moon_lady.title;
 
 function GameBody() {
   const params = useSearchParams();
@@ -47,6 +56,9 @@ function GameBody() {
   const [albumCount, setAlbumCount] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [showClues, setShowClues] = useState(false);
+  const clueDrawer = useRef<HTMLElement>(null);
+  const archive = useRef<HTMLDialogElement>(null);
+  const [showArchive, setShowArchive] = useState(false);
   const [showSaves, setShowSaves] = useState(false);
   const [puzzleInput, setPuzzleInput] = useState("");
   const [puzzleSelected, setPuzzleSelected] = useState<string[]>([]);
@@ -64,6 +76,7 @@ function GameBody() {
 
   /* 初始化：深链跳转 或 继续存档 或 新开局 */
   useEffect(() => {
+    syncAchievements();
     setAlbumCount(readAlbum().length);
     const deepNode = params.get("node");
     if (deepNode && Object.prototype.hasOwnProperty.call(STORY, deepNode)) {
@@ -102,9 +115,28 @@ function GameBody() {
   }, [params]);
 
   const node = STORY[state.nodeId] ?? STORY[START_NODE];
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [node.id]);
+
+  useEffect(() => {
+    if (!showClues && !showSaves) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || archive.current?.open) return;
+      setShowClues(false);
+      setShowSaves(false);
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [showClues, showSaves]);
+
   const moon = sanityState(state.sanity);
   const route = routeOf(state);
   const ending = node.ending ? ENDINGS[node.ending] : null;
+  // END 04 由两章共用。饮料店触发时保留饮用地点和时间。
+  const scene = node.ending === "rabbit_laugh" && state.visited.includes("drink_shop")
+    ? (state.visited.includes("drink_offer") ? STORY.drink_offer : STORY.drink_shop)
+    : node;
   const stageNow = contentStage(state.sanity, state.anchorActive);
   const anyEnding = albumCount > 0;
 
@@ -124,7 +156,7 @@ function GameBody() {
     }
 
     if (ending) {
-      const isNew = unlockEnding(node.ending!);
+      const isNew = state.flags.started && unlockEnding(node.ending!);
       clearAuto();
       const updatedCount = readAlbum().length;
       setAlbumCount(updatedCount);
@@ -136,7 +168,7 @@ function GameBody() {
     }
   }, [state, node, ending, ready, flash]);
 
-  /* 理智归零强制触发月蚀吞没 */
+  /* 理智归零强制触发银潮吞没 */
   useEffect(() => {
     if (!ready || ending) return;
     const failId = failureOf(state);
@@ -186,13 +218,14 @@ function GameBody() {
     const prev = history[history.length - 1];
     setHistory((h) => h.slice(0, -1));
     const nextUndo = state.undoCount + 1;
-    setState({ ...prev, undoCount: nextUndo });
+    setState({ ...prev, undoCount: nextUndo, shift: state.shift });
     setPuzzleMsg(null);
     setPuzzleSelected([]);
+    setPuzzleInput("");
     if (nextUndo === 3) {
       flash("……你刚才，是不是翻回了上一页？纸页好像记住你的动作了。");
     } else if (nextUndo === 5) {
-      flash("别再翻了。排班表角落的回钩，和你刚才涂改时一模一样。");
+      flash("别再翻了。纸页边缘那些冷银回钩，怎么越看越让你手腕发紧？");
     }
   };
 
@@ -215,25 +248,40 @@ function GameBody() {
     }
   };
 
-  const handleSpotToggle = (key: string) => {
+  const handlePieceToggle = (key: string) => {
+    setPuzzleMsg(null);
+    if (node.puzzle?.kind === "spot-diff" && node.puzzle.selectCount === 1) {
+      setPuzzleSelected([key]);
+      return;
+    }
     setPuzzleSelected((cur) =>
       cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key],
     );
   };
 
+  const puzzle = node.puzzle;
+  const readyToSubmit = puzzle?.kind === "assemble"
+    ? puzzleSelected.length === (puzzle.slots ?? puzzle.pieces?.length)
+    : puzzle?.kind === "spot-diff" && puzzle.selectCount === 1 ? puzzleSelected.length === 1
+    : puzzle?.kind === "quiz" ? !!puzzleInput
+    : puzzle?.kind === "input" ? puzzleInput.trim().length === (puzzle.length ?? puzzle.answer.length)
+    : true;
+
   const handlePuzzleSubmit = () => {
-    if (!node.puzzle) return;
+    if (!node.puzzle || !readyToSubmit) return;
     const raw =
       node.puzzle.kind === "spot-diff" || node.puzzle.kind === "assemble"
         ? puzzleSelected.join("|")
         : puzzleInput;
     const res = solvePuzzle(state, STORY, node, raw);
-    setPuzzleMsg({ ok: res.ok, text: res.message });
-    if (res.ok) {
+    if (res.state.nodeId !== state.nodeId) {
       setHistory((h) => [...h, state]);
       setPuzzleSelected([]);
       setPuzzleInput("");
-      flash(res.message);
+      setPuzzleMsg(null);
+      if (res.ok) flash(res.message);
+    } else {
+      setPuzzleMsg({ ok: res.ok, text: res.message });
     }
     setState(res.state);
   };
@@ -259,11 +307,11 @@ function GameBody() {
       {/* 顶部状态栏 */}
       <header className="hud">
         <div className="hud-left">
-          <Link href="/" className="hud-home" title="返回封面">
-            月蚀
+          <Link href="/" className="hud-home" title="返回封面" aria-label="月蚀动物园 · 返回封面">
+            <Icon name="lamp" />月蚀
           </Link>
           <span className="hud-meta">
-            Ch.{node.chapter} · {node.time ?? "--:--"} · {node.place}
+            <b>{scene.time ?? "--:--"}</b>{scene.place}
           </span>
           {route ? (
             <span className={`route-badge ${route.special ? "special" : route.hidden ? "hidden" : ""}`}>
@@ -274,25 +322,28 @@ function GameBody() {
 
         <div className="hud-right">
           <div className="san-box" title="理智值（SAN）越低，月相越满，规则越容易被篡改">
-            <span className="moon-glyph">{moonGlyph(moon.phase)}</span>
-            <span className="san-label">{moon.label}</span>
-            <span className="san-val">{state.sanity}</span>
+            <SanityDial value={state.sanity} />
+            <span className="san-readout">
+              <span className="san-label">{moon.label}</span>
+              <span className="san-val">SAN {state.sanity}</span>
+            </span>
+            <span className={`moon-glyph phase-${moon.phase}`} aria-hidden />
           </div>
           <button
             className={`hud-btn anchor-btn ${state.anchorActive ? "active" : ""}`}
             onClick={handleToggleAnchor}
             title="握住哑光地图虚线，短暂还原被月光改写的规则原文"
           >
-            {state.anchorActive ? "松开虚线" : `握住虚线 (${state.anchorCharges})`}
+            <Icon name="map" />{state.anchorActive ? "松开虚线" : `握住虚线 (${state.anchorCharges})`}
           </button>
           <button
             className={`hud-btn ${tamperedCountNow > 0 && !state.anchorActive ? "pulse-hint" : ""}`}
             onClick={() => setShowClues(true)}
           >
-            线索 <em>{state.clues.length}</em>
+            <Icon name="book" />线索 <em>{state.clues.length}</em>
           </button>
           <button className="hud-btn" onClick={() => setShowSaves(true)}>
-            存档
+            <Icon name="save" />存档
           </button>
         </div>
       </header>
@@ -302,11 +353,15 @@ function GameBody() {
       </div>
 
       {toast ? <div className="toast">{toast}</div> : null}
+      {ready && <ShiftNotices state={state} open={showClues && !showArchive} drawer={clueDrawer} stage={stageNow} />}
+
+      {ready && <Panorama id={node.id} title={node.title} />}
 
       {/* 主剧情面板 */}
       <section className="stage">
         {ending ? (
           <article className="ending-panel">
+            <Crest />
             <div className="ending-panel-top">
               <span className="ending-code">{ending.code}</span>
               <span className={`grade grade-${ending.grade.toLowerCase()}`}>{ending.grade}</span>
@@ -318,6 +373,7 @@ function GameBody() {
                 <p key={i}>{line}</p>
               ))}
             </div>
+            {ready && <Panorama id={node.id} title={ending.title + " · 尾声"} epilogue />}
             <div className="ending-actions">
               <button className="btn primary" onClick={handleRestart}>
                 重新入园
@@ -325,47 +381,78 @@ function GameBody() {
               <Link className="btn" href="/gallery">
                 查看图鉴 ({albumCount}/{Object.keys(ENDINGS).length})
               </Link>
+              <Link className="btn" href="/achievements">夜班成就</Link>
               <Link className="btn ghost" href="/">
                 返回封面
               </Link>
             </div>
           </article>
         ) : (
-          <article className="node-card">
-            <div className="node-head">
-              <h1>{node.title}</h1>
-              {state.anchorActive ? (
-                <span className="anchor-pill">暗墨校准中 · 原文已还原</span>
-              ) : stageNow !== "clear" ? (
-                <span className="moon-pill">
-                  {stageNow === "warped" ? "月光微侵 · 注意字迹变化" : "满月高污染 · 谨慎辨别"}
-                </span>
+          <article className={`node-card ${puzzle ? "with-puzzle" : ""}`}>
+            <Crest />
+            <div className="narrative">
+              {state.flags.eclipse_active ? (
+                <div className="eclipse-status">
+                  <span>人工月蚀 · 03:00–03:03</span>
+                  <span>{state.flags.valve_locked ? "回流阀已锁死" : "回流阀未锁死"}</span>
+                </div>
               ) : null}
-            </div>
+              <p className="chapter-mark">第{"一二三四五六"[scene.chapter - 1]}章</p>
+              <div className="node-head">
+                <h1>{node.title}</h1>
+                {state.anchorActive ? (
+                  <span className="anchor-pill">暗墨校准中 · 原文已还原</span>
+                ) : stageNow !== "clear" ? (
+                  <span className="moon-pill">
+                    {stageNow === "warped" ? "月光微侵 · 注意字迹变化" : "满月高污染 · 谨慎辨别"}
+                  </span>
+                ) : null}
+              </div>
 
-            <div className="story-text">
-              {node.text.map((line, i) => (
-                <p key={i}>{line}</p>
-              ))}
-              {node.corruptWhisper && stageNow !== "clear" ? (
-                <p className="whisper">{node.corruptWhisper}</p>
-              ) : null}
+              <div className="story-text">
+                {node.text.map((line, i) => (
+                  <p key={i}>{line}</p>
+                ))}
+                {node.corruptWhisper && stageNow !== "clear" ? (
+                  <p className="whisper">{node.corruptWhisper}</p>
+                ) : null}
+              </div>
             </div>
 
             {/* 谜题区域 */}
-            {node.puzzle ? (
+            {puzzle ? (
               <div className="puzzle-box">
-                <p className="puzzle-prompt">{node.puzzle.prompt}</p>
+                <p className="puzzle-prompt">{puzzle.prompt}</p>
 
-                {node.puzzle.kind === "spot-diff" && node.puzzle.options ? (
+                {puzzle.kind === "assemble" && puzzle.pieces ? (
                   <div className="puzzle-options">
-                    {node.puzzle.options.map((opt) => {
-                      const picked = puzzleSelected.includes(opt.key);
+                    <div className="assembly-order" aria-live="polite">
+                      {puzzleSelected.length
+                        ? puzzleSelected.map((id) => puzzle.pieces?.find((p) => p.id === id)?.text).join(" → ")
+                        : "按顺序点选，再点一次可移除。"}
+                    </div>
+                    {puzzle.pieces.map((piece) => {
+                      const order = puzzleSelected.indexOf(piece.id);
+                      return (
+                        <button key={piece.id} className={`puzzle-opt ${order >= 0 ? "picked" : ""}`}
+                          aria-pressed={order >= 0} onClick={() => handlePieceToggle(piece.id)}>
+                          <span className="opt-key">{order >= 0 ? order + 1 : "＋"}</span>
+                          {piece.text}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (puzzle.kind === "spot-diff" || puzzle.kind === "quiz") && puzzle.options ? (
+                  <div className={`puzzle-options${puzzle.selectCount === 1 ? " compare-orders" : ""}`}>
+                    {puzzle.options.map((opt) => {
+                      const quiz = puzzle.kind === "quiz";
+                      const picked = quiz ? puzzleInput === opt.key : puzzleSelected.includes(opt.key);
                       return (
                         <button
                           key={opt.key}
                           className={`puzzle-opt ${picked ? "picked" : ""}`}
-                          onClick={() => handleSpotToggle(opt.key)}
+                          aria-pressed={picked}
+                          onClick={() => quiz ? setPuzzleInput(opt.key) : handlePieceToggle(opt.key)}
                         >
                           <span className="opt-key">{opt.key}</span>
                           <span>{opt.text}</span>
@@ -373,24 +460,57 @@ function GameBody() {
                       );
                     })}
                   </div>
-                ) : node.puzzle.kind === "input" ? (
-                  <input
-                    className="puzzle-input"
-                    value={puzzleInput}
-                    maxLength={node.puzzle.length ?? 8}
-                    onChange={(e) => setPuzzleInput(e.target.value)}
-                    placeholder="输入答案"
-                  />
+                ) : puzzle.kind === "input" ? (
+                  <div className="lock-wheels" role="group" aria-label="四位黄铜字轮">
+                    {Array.from({ length: puzzle.length ?? 4 }, (_, i) => (
+                      <div className="lock-wheel" key={i}>
+                        {[1, -1].map(step => (
+                          <button key={step} type="button"
+                            aria-label={`第${i + 1}位${step > 0 ? "加一" : "减一"}，当前${puzzleInput[i] ?? "0"}`}
+                            onClick={() => {
+                              const digits = puzzleInput.padEnd(puzzle.length ?? 4, "0").split("");
+                              digits[i] = String((Number(digits[i]) + step + 10) % 10);
+                              setPuzzleInput(digits.join(""));
+                              setPuzzleMsg(null);
+                            }}>
+                            {step > 0 ? "▴" : "▾"}
+                          </button>
+                        ))}
+                      </div>
+                    ))}
+                    <input
+                      className="puzzle-input"
+                      value={puzzleInput}
+                      maxLength={puzzle.length ?? 4}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      aria-label="应急字轮密码"
+                      onChange={(e) => {
+                        setPuzzleInput(e.target.value.replace(/\D/g, ""));
+                        setPuzzleMsg(null);
+                      }}
+                      onKeyDown={(e) => { if (e.key === "Enter") handlePuzzleSubmit(); }}
+                      placeholder="0000"
+                    />
+                  </div>
                 ) : null}
 
                 <div className="puzzle-actions">
-                  <button className="btn primary" onClick={handlePuzzleSubmit}>
-                    提交校验
+                  <button className="btn primary" disabled={!readyToSubmit} onClick={handlePuzzleSubmit}>
+                    {puzzle.kind === "input" ? "转动门把" : "提交校验"}
                   </button>
-                  {node.puzzle.kind === "spot-diff" ? (
+                  {puzzle.kind === "assemble" ? (
+                    <>
+                      <button className="hud-btn" disabled={!puzzleSelected.length}
+                        onClick={() => { setPuzzleSelected([]); setPuzzleMsg(null); }}>
+                        重新排列
+                      </button>
+                      <span className="puzzle-count">已拼 {puzzleSelected.length} / {puzzle.slots}</span>
+                    </>
+                  ) : puzzle.kind === "spot-diff" ? (
                     <span className="puzzle-count">
                       已选 {puzzleSelected.length}
-                      {node.puzzle.selectCount ? ` / ${node.puzzle.selectCount}` : ""} 项
+                      {puzzle.selectCount ? ` / ${puzzle.selectCount}` : ""} 项
                     </span>
                   ) : null}
                 </div>
@@ -427,7 +547,7 @@ function GameBody() {
                       ) : null}
                     </div>
                     {!avail && c.lockedHint ? (
-                      <div className="choice-hint lock">🔒 {c.lockedHint}</div>
+                      <div className="choice-hint lock"><Icon name="lock" /> {c.lockedHint}</div>
                     ) : c.hint ? (
                       <div className="choice-hint">{c.hint}</div>
                     ) : null}
@@ -440,6 +560,7 @@ function GameBody() {
                   继续 →
                 </button>
               ) : null}
+              {node.hint ? <p className="choice-hint">{node.hint}</p> : null}
             </div>
           </article>
         )}
@@ -461,7 +582,7 @@ function GameBody() {
       {/* 线索本抽屉（核心：第四类动态文本对比） */}
       {showClues ? (
         <div className="modal-backdrop" onClick={() => setShowClues(false)}>
-          <aside className="drawer" onClick={(e) => e.stopPropagation()}>
+          <aside className="drawer" ref={clueDrawer} onClick={(e) => e.stopPropagation()}>
             <div className="drawer-head">
               <div>
                 <h3>值班线索本 ({resolvedClues.length})</h3>
@@ -476,6 +597,10 @@ function GameBody() {
               </button>
             </div>
             <div className="drawer-actions">
+              <button className="hud-btn" onClick={() => {
+                setShowArchive(true);
+                archive.current?.showModal();
+              }}>夜班成就</button>{" "}
               <button
                 className={`hud-btn anchor-btn ${state.anchorActive ? "active" : ""}`}
                 onClick={handleToggleAnchor}
@@ -507,9 +632,19 @@ function GameBody() {
                       </span>
                     </div>
                     <div className="clue-body">
-                      {c.body.split("\n").map((line, i) => (
-                        <p key={i}>{line}</p>
-                      ))}
+                      {c.body.split("\n").map((line, i) => {
+                        const at = c.id === "lunar_folder" ? line.indexOf(MOON_LADY) : -1;
+                        if (at < 0) return (
+                          <p key={i} data-rule={i === 0 && CLUES[c.id].tamperable ? c.id : undefined}>{line}</p>
+                        );
+                        return (
+                          <p key={i}>
+                            {line.slice(0, at)}
+                            <span className="archive-name">{MOON_LADY}</span>
+                            {line.slice(at + MOON_LADY.length)}
+                          </p>
+                        );
+                      })}
                     </div>
                     {c.revealedDiff && c.moonBody ? (
                       <div className="clue-diff">
@@ -525,6 +660,11 @@ function GameBody() {
           </aside>
         </div>
       ) : null}
+
+      <dialog className="archive-dialog" ref={archive} aria-label="夜班成就" onClose={() => setShowArchive(false)}>
+        <button className="hud-btn" onClick={() => archive.current?.close()}>← 返回线索本</button>
+        {showArchive && <Archive shift={state} />}
+      </dialog>
 
       {/* 存档抽屉 */}
       {showSaves ? (
@@ -607,7 +747,7 @@ function GameBody() {
 
 export default function GamePage() {
   return (
-    <Suspense fallback={<main className="shell home"><p className="lede">正在推开值班室的门…</p></main>}>
+    <Suspense fallback={<main className="shell"><p className="lede">正在推开值班室的门…</p></main>}>
       <GameBody />
     </Suspense>
   );

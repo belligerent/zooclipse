@@ -51,9 +51,16 @@ export const ROUTE_LIST: RouteInfo[] = [
 ];
 
 export function routeOf(state: GameState): RouteInfo | null {
-  if (state.flags.fullmoon_route) return ROUTES.fullmoon;
+  if (state.flags.mirror_route && state.flags.eclipse_route) {
+    // 旧票仍留在线索本里。越过检票口直上档案间后，已来不及约定锁阀。
+    if (state.clues.includes("eclipse_switch") && !state.flags.valve_ready) return ROUTES.eclipse;
+    if (state.nodeId === "end_red_shift") return ROUTES.mirror;
+    return { ...ROUTES.mirror, label: "水镜线 · 月蚀线" };
+  }
+  // 从草坪挣脱后仍保留满月线经历，拿到旧票时显示当前水镜线。
   if (state.flags.mirror_route) return ROUTES.mirror;
   if (state.flags.eclipse_route) return ROUTES.eclipse;
+  if (state.flags.fullmoon_route) return ROUTES.fullmoon;
   if (
     state.flags.left_desk ||
     state.flags.visited_rabbit ||

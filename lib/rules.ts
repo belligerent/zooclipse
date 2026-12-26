@@ -76,7 +76,7 @@ export function resolveClue(
     tamperedUnderMoon: moonPick.usedTampered,
     showingTampered: activePick.usedTampered,
     revealedDiff,
-    tamperHint: revealedDiff ? moonPick.tamperHint ?? "这道改痕的起笔方式，和你的签名一模一样。" : activePick.tamperHint,
+    tamperHint: revealedDiff ? moonPick.tamperHint ?? "这道冷银改痕的起笔回钩，莫名让你手腕一紧。" : activePick.tamperHint,
     seenClear: state.seenClearClues.includes(id),
     clearBody: effectiveStage === "clear" ? def.body : undefined,
     moonBody: revealedDiff ? moonPick.body : undefined,

@@ -22,14 +22,14 @@ const THRESHOLDS: {
   {
     level: 5,
     phase: "eclipse",
-    label: "月蚀吞没",
+    label: "银潮吞没",
     max: 0,
     note: "最后一缕暗墨被白光浸透了……你听见头顶传来温柔的呼唤。",
   },
   {
     level: 4,
     phase: "blood",
-    label: "血月临蚀",
+    label: "赤月过曝",
     max: 14,
     note: "月色泛红。纸上的字几乎不再听话——快握紧地图虚线。",
   },
@@ -45,14 +45,14 @@ const THRESHOLDS: {
     phase: "gibbous",
     label: "盈凸月",
     max: 49,
-    note: "月光透进纸背，某些规则好像和你刚入园时读到的不太一样了。",
+    note: "冷银月光透进纸背，手册上的字迹似乎开始悄然晃动。",
   },
   {
     level: 1,
     phase: "quarter",
     label: "上弦月",
     max: 74,
-    note: "屏幕边缘泛起一层冷银色，远处似乎有谁在数数。",
+    note: "四周泛起一层冷银微光，远处似乎有谁在低声数数。",
   },
 ];
 
@@ -67,7 +67,7 @@ export function sanityState(sanity: number): SanityState {
       return { level: t.level, phase: t.phase, label: t.label, note: t.note };
     }
   }
-  return { level: 0, phase: "crescent", label: "残月", note: null };
+  return { level: 0, phase: "crescent", label: "新月", note: null };
 }
 
 export function sanityLevel(sanity: number): SanityLevel {
@@ -107,7 +107,7 @@ export function sanityClass(sanity: number, anchorActive = false): string {
 export function moonGlyph(phase: MoonPhase): string {
   switch (phase) {
     case "crescent":
-      return "☾";
+      return "🌑";
     case "quarter":
       return "☽";
     case "gibbous":
@@ -117,6 +117,6 @@ export function moonGlyph(phase: MoonPhase): string {
     case "blood":
       return "◉";
     case "eclipse":
-      return "🌑";
+      return "⚪";
   }
 }
